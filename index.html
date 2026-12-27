@@ -1,772 +1,130 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KAO — IEEE TGRS | Satellite Image Inpainting</title>
-
-  <link rel="icon" href="sat.png" type="image/png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg: #ffffff;
-      --card: rgba(255,255,255,0.86);
-      --text: #0d0d0d;
-      --muted: #666;
-      --line: #e9e9e9;
-      --accent: #0057ff;
-      --accent2: #7c3aed;
-      --shadow: 0 10px 40px rgba(0,0,0,0.08);
-      --radius: 24px;
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background: #fff;
-      color: var(--text);
-      overflow-x: hidden;
-      line-height: 1.75;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(circle at top left, rgba(0,87,255,0.10), transparent 28%),
-        radial-gradient(circle at top right, rgba(124,58,237,0.10), transparent 25%),
-        radial-gradient(circle at bottom left, rgba(0,0,0,0.04), transparent 20%);
-      z-index: -2;
-    }
-
-    .grid-bg {
-      position: fixed;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      z-index: -1;
-      mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
-    }
-
-    .container {
-      width: min(1300px, 92%);
-      margin: auto;
-    }
-
-    nav {
-      position: sticky;
-      top: 0;
-      z-index: 999;
-      background: rgba(255,255,255,0.96);
-      border-bottom: 1px solid rgba(0,0,0,0.05);
-    }
-
-    .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 0;
-    }
-
-    .logo {
-      font-size: 1.1rem;
-      font-weight: 900;
-      letter-spacing: -0.04em;
-    }
-
-    .logo span {
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 24px;
-      align-items: center;
-    }
-
-    .nav-links a {
-      text-decoration: none;
-      color: #111;
-      font-size: 0.95rem;
-      font-weight: 600;
-      transition: 0.25s ease;
-    }
-
-    .nav-links a:hover {
-      color: var(--accent);
-    }
-
-    .hero {
-      min-height: 92vh;
-      display: flex;
-      align-items: center;
-      padding: 70px 0 40px;
-      position: relative;
-    }
-
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      gap: 50px;
-      align-items: center;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.85);
-      border: 1px solid rgba(0,0,0,0.08);
-      box-shadow: var(--shadow);
-      font-size: 0.92rem;
-      font-weight: 700;
-      margin-bottom: 22px;
-    }
-
-    .pulse {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #00d26a;
-      box-shadow: 0 0 0 rgba(0,210,106,0.4);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(0,210,106,0.5); }
-      70% { box-shadow: 0 0 0 14px rgba(0,210,106,0); }
-      100% { box-shadow: 0 0 0 0 rgba(0,210,106,0); }
-    }
-
-    .hero h1 {
-      font-size: clamp(3rem, 7vw, 6.4rem);
-      line-height: 0.95;
-      letter-spacing: -0.07em;
-      font-weight: 900;
-      margin-bottom: 24px;
-    }
-
-    .gradient-text {
-      background: linear-gradient(90deg, #0057ff, #7c3aed);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero p {
-      font-size: 1.08rem;
-      color: var(--muted);
-      max-width: 700px;
-    }
-
-    .author {
-      margin-top: 20px;
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .hero-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 36px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px 22px;
-      border-radius: 16px;
-      text-decoration: none;
-      font-weight: 700;
-      transition: all 0.3s ease;
-      border: 1px solid rgba(0,0,0,0.08);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #0057ff, #7c3aed);
-      color: white;
-      box-shadow: 0 10px 30px rgba(0,87,255,0.22);
-    }
-
-    .btn-secondary {
-      background: white;
-      color: #111;
-    }
-
-    .btn:hover {
-      transform: translateY(-4px);
-    }
-
-    .hero-image {
-      position: relative;
-    }
-
-    .hero-card {
-      background: rgba(255,255,255,0.95);
-      border: 1px solid rgba(0,0,0,0.06);
-      border-radius: 30px;
-      padding: 18px;
-      box-shadow: 0 30px 60px rgba(0,0,0,0.10);
-      transform: perspective(1400px) rotateY(-8deg) rotateX(3deg);
-      transition: transform 0.5s ease;
-      will-change: transform;
-    }
-
-    .hero-card:hover {
-      transform: perspective(1400px) rotateY(0deg) rotateX(0deg);
-    }
-
-    @keyframes float {
-      0%,100% { transform: perspective(1400px) rotateY(-8deg) translateY(0px); }
-      50% { transform: perspective(1400px) rotateY(-5deg) translateY(-12px); }
-    }
-
-    .hero-card img {
-      width: 100%;
-      border-radius: 22px;
-      display: block;
-    }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 22px;
-      margin-top: 70px;
-    }
-
-    .metric-card {
-      background: #fff;
-      border: 1px solid rgba(0,0,0,0.06);
-      border-radius: 24px;
-      padding: 28px;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s ease;
-    }
-
-    .metric-card:hover {
-      transform: translateY(-8px);
-    }
-
-    .metric-title {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .metric-value {
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: -0.05em;
-    }
-
-    .section {
-      padding: 90px 0;
-    }
-
-    .section-title {
-      font-size: clamp(2rem, 5vw, 4rem);
-      line-height: 1;
-      letter-spacing: -0.06em;
-      margin-bottom: 20px;
-      font-weight: 900;
-    }
-
-    .section-subtitle {
-      max-width: 850px;
-      color: var(--muted);
-      font-size: 1.08rem;
-      margin-bottom: 50px;
-    }
-
-    .glass {
-      background: rgba(255,255,255,0.95);
-      border: 1px solid rgba(0,0,0,0.06);
-      border-radius: 28px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .result-showcase {
-      overflow: hidden;
-      position: relative;
-      contain: layout style;
-    }
-
-    .result-showcase img,
-    .comparison-grid img {
-      width: 100%;
-      border-radius: 22px;
-      display: block;
-    }
-
-    .caption {
-      margin-top: 16px;
-      color: var(--muted);
-      font-size: 0.95rem;
-      text-align: center;
-    }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-top: 40px;
-    }
-
-    .info-card {
-      padding: 28px;
-      border-radius: 24px;
-      background: white;
-      border: 1px solid rgba(0,0,0,0.06);
-      box-shadow: var(--shadow);
-      transition: 0.35s ease;
-    }
-
-    .info-card:hover {
-      transform: translateY(-8px);
-    }
-
-    .info-card h3 {
-      font-size: 1.2rem;
-      margin-bottom: 14px;
-    }
-
-    .info-card p {
-      color: var(--muted);
-      font-size: 0.98rem;
-    }
-
-    .comparison-grid {
-      margin-top: 30px;
-    }
-
-    .comparison-grid + .comparison-grid {
-      margin-top: 50px;
-    }
-
-    .publication-banner {
-      margin-top: 30px;
-      padding: 26px;
-      border-radius: 28px;
-      background: linear-gradient(135deg, #f8fbff, #f8f5ff);
-      border: 1px solid rgba(0,0,0,0.06);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      box-shadow: var(--shadow);
-    }
-
-    .publication-banner h3 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
-    }
-
-    .publication-banner p {
-      color: var(--muted);
-    }
-
-    .impact {
-      font-size: 3rem;
-      font-weight: 900;
-      line-height: 1;
-      background: linear-gradient(90deg, #0057ff, #7c3aed);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .aogs {
-      margin-top: 30px;
-      padding: 30px;
-      border-radius: 28px;
-      background: linear-gradient(135deg, #0a0f1f, #101935);
-      color: white;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.18);
-    }
-
-    .aogs::before {
-      content: '';
-      position: absolute;
-      width: 350px;
-      height: 350px;
-      background: radial-gradient(circle, rgba(255,255,255,0.15), transparent 70%);
-      top: -120px;
-      right: -100px;
-    }
-
-    .aogs h3 {
-      font-size: 1.8rem;
-      margin-bottom: 14px;
-    }
-
-    .aogs p {
-      opacity: 0.9;
-      max-width: 900px;
-    }
-
-    .aogs a {
-      color: white;
-      text-decoration: none;
-      display: inline-block;
-      margin-top: 20px;
-      padding: 14px 20px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.2);
-      font-weight: 700;
-      transition: 0.3s ease;
-    }
-
-    .aogs a:hover {
-      background: white;
-      color: #111;
-    }
-
-    pre {
-      margin-top: 20px;
-      background: #0d1117;
-      color: #d1d5db;
-      padding: 28px;
-      border-radius: 22px;
-      overflow-x: auto;
-      font-size: 0.92rem;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-
-    footer {
-      padding: 70px 0 50px;
-      text-align: center;
-      color: #888;
-      font-size: 0.95rem;
-    }
-
-    @media (max-width: 1100px) {
-      .hero-grid,
-      .cards,
-      .metrics {
-        grid-template-columns: 1fr;
-      }
-
-      .hero {
-        min-height: auto;
-        padding-top: 60px;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .nav-links {
-        display: none;
-      }
-
-      .hero h1 {
-        font-size: 3.3rem;
-      }
-
-      .section {
-        padding: 70px 0;
-      }
-
-      .publication-banner {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .impact {
-        font-size: 2.6rem;
-      }
-
-      .hero-buttons {
-        flex-direction: column;
-      }
-
-      .btn {
-        width: 100%;
-      }
-
-      .hero-card {
-        transform: none;
-      }
-    }
-  </style>
-</head>
-
-<body>
-
-<div class="grid-bg"></div>
-
-<nav>
-  <div class="container nav-inner">
-    <div class="logo">
-      <span>KAO</span> — IEEE TGRS 2025
-    </div>
-
-    <div class="nav-links">
-      <a href="#overview">Overview</a>
-      <a href="#results">Results</a>
-      <a href="#publication">Publication</a>
-      <a href="#citation">Citation</a>
-    </div>
-  </div>
-</nav>
-
-<section class="hero">
-  <div class="container hero-grid">
-
-    <div>
-      <div class="badge">
-        <div class="pulse"></div>
-        IEEE Transactions on Geoscience and Remote Sensing (TGRS)
-      </div>
-
-      <h1>
-        Kernel-Adaptive<br>
-        <span class="gradient-text">Optimization</span>
-      </h1>
-
-      <p>
-        A diffusion framework for high-resolution satellite image inpainting across urban, forest, and agricultural landscapes.
-        KAO introduces adaptive kernel-aware optimization for structure-preserving geospatial reconstruction and achieves superior fidelity over existing diffusion baselines.
-      </p>
-
-      <div class="author">
-        Teerapong Panboonyuen · Chulalongkorn University
-      </div>
-
-      <div class="hero-buttons">
-        <a class="btn btn-primary" href="https://doi.org/10.1109/TGRS.2025.3621738" target="_blank">
-          📄 IEEE TGRS Paper
-        </a>
-
-        <a class="btn btn-secondary" href="https://github.com/kaopanboonyuen/KAO" target="_blank">
-          💻 GitHub Code
-        </a>
-
-        <a class="btn btn-secondary" href="https://arxiv.org/abs/2511.02462" target="_blank">
-          🚀 arXiv
-        </a>
-      </div>
-    </div>
-
-    <div class="hero-image">
-      <div class="hero-card">
-        <img src="results/re_show_01.png" alt="KAO Teaser">
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<section class="container">
-  <div class="metrics">
-
-    <div class="metric-card">
-      <div class="metric-title">Journal</div>
-      <div class="metric-value">IEEE TGRS</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-title">Impact Factor</div>
-      <div class="metric-value">8.6</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-title">Task</div>
-      <div class="metric-value">Satellite AI</div>
-    </div>
-
-    <div class="metric-card">
-      <div class="metric-title">Presented At</div>
-      <div class="metric-value">AOGS 2026</div>
-    </div>
-
-  </div>
-</section>
-
-<section class="section" id="overview">
-  <div class="container">
-
-    <h2 class="section-title">Overview</h2>
-
-    <p class="section-subtitle">
-      KAO combines diffusion-based generative modeling with Kernel-Adaptive Optimization and Token Pyramid Transformers to reconstruct missing satellite regions with high spatial fidelity. The framework is specifically designed for Earth observation imagery where structural continuity and texture realism are critical.
-    </p>
-
-    <div class="publication-banner" id="publication">
-      <div>
-        <h3>Published in IEEE TGRS</h3>
-        <p>
-          IEEE Transactions on Geoscience and Remote Sensing — one of the world’s leading journals in remote sensing and geospatial AI.
-        </p>
-      </div>
-
-      <div class="impact">IF 8.6</div>
-    </div>
-
-    <div class="aogs">
-      <h3>🌏 Invited Presentation at AOGS 2026</h3>
-
-      <p>
-        This work has been invited for presentation at the 23rd Annual Meeting of the Asia Oceania Geosciences Society (AOGS 2026), showcasing generative AI for high-resolution satellite image inpainting across diverse geospatial environments.
-      </p>
-
-      <a href="https://www.asiaoceania.org/AOGS2026/Program-Details/34328/generative-ai-with-kernel-adaptive-diffusion-for-high-resolution-satellite-image-inpainting-across-urban,-forest,-and-agricultural-landscapes" target="_blank">
-        View Official AOGS Program
-      </a>
-    </div>
-
-    <div class="cards">
-
-      <div class="info-card">
-        <h3>Urban Reconstruction</h3>
-        <p>
-          Preserves roads, buildings, and fine-grained urban topology under large occlusions and missing regions.
-        </p>
-      </div>
-
-      <div class="info-card">
-        <h3>Forest & Agriculture</h3>
-        <p>
-          Maintains vegetation consistency, spatial continuity, and landscape textures across rural environments.
-        </p>
-      </div>
-
-      <div class="info-card">
-        <h3>Adaptive Diffusion</h3>
-        <p>
-          Dynamically modulates optimization focus using kernel-aware weighting strategies inside latent diffusion space.
-        </p>
-      </div>
-
-    </div>
-
-  </div>
-</section>
-
-<section class="section" id="results">
-  <div class="container">
-
-    <h2 class="section-title">Qualitative Results</h2>
-
-    <p class="section-subtitle">
-      KAO consistently generates sharper, more realistic, and semantically coherent reconstructions than Stable Diffusion, RePaint, SatDiff, DPS, and PSLD across challenging remote sensing scenarios.
-    </p>
-
-    <div class="glass result-showcase">
-      <img src="results/re_show_01.png" alt="Main Results" loading="lazy" decoding="async">
-    </div>
-
-    <div class="caption">
-      Comparison across multiple diffusion baselines. KAO restores structural layouts and textures with superior fidelity.
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_01.png" alt="Scene 1" loading="lazy" decoding="async">
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_02.png" alt="Scene 2" loading="lazy" decoding="async">
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_03.png" alt="Scene 3" loading="lazy" decoding="async">
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_04.png" alt="Scene 4" loading="lazy" decoding="async">
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_05.png" alt="Scene 5" loading="lazy" decoding="async">
-    </div>
-
-    <div class="comparison-grid glass">
-      <img src="results/re_all_06.png" alt="Scene 6" loading="lazy" decoding="async">
-    </div>
-
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-
-    <h2 class="section-title">Technical Highlights</h2>
-
-    <div class="cards">
-
-      <div class="info-card">
-        <h3>Kernel-Adaptive Optimization</h3>
-        <p>
-          Spatially adaptive weighting allows the diffusion process to focus on difficult reconstruction regions and semantic inconsistencies.
-        </p>
-      </div>
-
-      <div class="info-card">
-        <h3>Diffusion Prior Modeling</h3>
-        <p>
-          Robust latent diffusion sampling improves realism and preserves geospatial continuity under severe missing data conditions.
-        </p>
-      </div>
-
-      <div class="info-card">
-        <h3>Remote Sensing AI</h3>
-        <p>
-          Designed for modern geospatial foundation models, Earth observation systems, and large-scale satellite intelligence.
-        </p>
-      </div>
-
-    </div>
-
-  </div>
-</section>
-
-<section class="section" id="citation">
-  <div class="container">
-
-    <h2 class="section-title">BibTeX</h2>
-
-<pre><code>@article{panboonyuen2025kao,
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KAO: Kernel-Adaptive Optimization for Satellite Image Inpainting | IEEE TGRS</title>
+<meta name="description" content="KAO, a diffusion framework for very-high-resolution satellite image inpainting. IEEE TGRS 2025. NRCT Quality Achievement Certificate, fiscal year 2570.">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=2"><link rel="icon" sizes="192x192" href="assets/icon-192.png?v=2"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b1c33;--paper:#f2f5f8;--blue:#1c4ed8;--gold:#e5b84b;--mute:#52647c;--line:#d5dee8}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{font:17px/1.7 'IBM Plex Sans','IBM Plex Sans Thai',sans-serif;color:var(--ink);background:var(--paper)}
+h1,h2,h3,.big{font-family:'Bricolage Grotesque',sans-serif;line-height:1.12;letter-spacing:-.02em}
+h1{font-size:clamp(2.3rem,4.8vw,4rem);margin-bottom:22px}h2{font-size:clamp(1.8rem,3.6vw,2.8rem);max-width:22ch;margin-bottom:18px}
+.w{width:min(1160px,92%);margin:auto}a{color:inherit}a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+nav{position:sticky;top:0;z-index:9;background:var(--ink);color:#fff}nav .w{display:flex;gap:24px;overflow-x:auto;white-space:nowrap;padding:14px 0;font-size:.93rem}nav a{text-decoration:none}nav b{margin-right:auto}
+.dark{background:var(--ink);color:#fff}.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding:64px 0}
+.lead{color:#c3d0e3;max-width:56ch}.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{padding:11px 20px;border:1px solid currentColor;border-radius:6px;text-decoration:none;font-weight:600;background:none;color:inherit;font-family:inherit;font-size:1rem;cursor:pointer}
+.gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.cmp{position:relative;aspect-ratio:1;--p:50%}.cmp img{position:absolute;inset:0;width:100%;height:100%}
+.cmp .top{clip-path:inset(0 calc(100% - var(--p)) 0 0)}.cmp i{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1px;background:var(--gold)}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}.cmp:focus-within{outline:3px solid var(--gold)}
+.row{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:.9rem;color:#c3d0e3}
+.pick button{background:none;border:1px solid #6c7f9c;color:#fff;border-radius:4px;padding:4px 12px;margin-right:6px;cursor:pointer}.pick button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.award{background:var(--gold)}.award .w{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:30px 0}
+section{padding:80px 0}p.intro{max-width:68ch;color:var(--mute);margin-bottom:36px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.three div{border-top:3px solid var(--blue);padding-top:16px}.three h3{margin-bottom:8px}
+.nums{display:flex;flex-wrap:wrap;gap:24px 72px;margin-bottom:36px}.big{font-size:3.2rem;color:var(--blue)}
+.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);margin-bottom:28px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:11px 16px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.us{background:#e3ebff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;margin-top:28px}figure img{width:100%;display:block;background:#fff;border:1px solid var(--line)}figcaption{font-size:.9rem;color:var(--mute);margin-top:8px}
+pre{background:var(--ink);color:#dbe6f7;padding:24px;overflow-x:auto;font-size:.86rem;margin-bottom:16px}footer{padding:36px 0;font-size:.9rem}
+@media(max-width:820px){.hero,.three,.grid{grid-template-columns:1fr}section{padding:56px 0}}
+
+body{background:#fff;color:#1d1f24;font:17px/1.7 'Source Sans 3','IBM Plex Sans Thai',sans-serif}
+h1,h2,h3,.big{font-family:'Source Serif 4',serif;letter-spacing:-.01em}
+.w{width:min(1040px,92%)}h2{text-align:center;max-width:none;font-size:2rem;margin-bottom:22px}
+nav{background:#fff;color:#1d1f24;border-bottom:1px solid #e6e8ec}nav .w{justify-content:center}nav b{margin:0 12px 0 0}
+header{text-align:center;padding:56px 0 24px}h1{font-size:clamp(2rem,4.6vw,3.2rem);max-width:21ch;margin:0 auto 18px}
+.venue{font-weight:600;color:#1c4ed8;font-size:1.15rem}.btns{justify-content:center}
+.btn{border-radius:999px;padding:8px 22px;border-color:#24262b}header .btn{background:#24262b;color:#fff}
+.award{background:#fff8e6;border-block:1px solid #ecd79c;text-align:center}.award .w{justify-content:center;flex-direction:column;gap:10px;padding:22px 0}
+section{padding:52px 0}section:nth-of-type(even){background:#f6f7f9}
+p.intro,.abs{max-width:74ch;margin:0 auto 28px;color:#3f444d}.intro{text-align:center}.abs{text-align:justify}
+.duo{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.row{color:#4b515c;justify-content:center}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}.tabs button{font:inherit;border:0;border-radius:999px;background:#e9ebef;padding:6px 18px;cursor:pointer}.tabs button[aria-pressed=true]{background:#1c4ed8;color:#fff}
+.flow{display:flex;gap:10px;align-items:stretch;margin-bottom:36px;text-align:center}.flow span{flex:1;display:grid;place-content:center;padding:14px 8px;border:2px solid #1c4ed8;border-radius:10px;font-weight:600;line-height:1.35}.flow b{align-self:center;color:#1c4ed8}
+.three div{border-top:1px solid #cfd4dc}.nums{justify-content:center;text-align:center}footer.dark{background:#24262b;text-align:center}
+@media(max-width:820px){.duo,.three,.grid{grid-template-columns:1fr}.flow{flex-direction:column}.flow b{transform:rotate(90deg)}nav .w{justify-content:flex-start}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:70px}
+header .w{width:min(1320px,92%)}header h1{max-width:none;font-size:clamp(2rem,5.6vw,4.4rem);line-height:1.1;text-wrap:balance}
+nav{padding-top:env(safe-area-inset-top)}.w{max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right))}
+nav a{padding:4px 0}.btn,.tabs button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.cmp,.cmp input{touch-action:pan-y}figure,.duo>div{min-width:0}
+@media(max-width:1000px){.three{grid-template-columns:1fr}.flow{flex-direction:column}.flow b{transform:rotate(90deg)}}
+@media(max-width:820px){.duo{max-width:520px;margin:auto}.abs{text-align:left}}
+@media(max-width:600px){body{font-size:16px}header{padding-top:32px}h2{font-size:1.65rem}section{padding:40px 0}.btns{display:grid;grid-template-columns:1fr 1fr}.big{font-size:2.5rem}th,td{padding:9px 11px;font-size:.88rem}th:first-child,td:first-child{position:sticky;left:0;background:#fff;white-space:normal;min-width:130px}.us td:first-child{background:#e3ebff}pre{font-size:.75rem;padding:16px}}
+
+section .w>.btn{display:flex;width:fit-content;margin:16px auto 0}
+.btn,.tabs button,nav a,figure img,.flow span{transition:background-color .2s,color .2s,border-color .2s,transform .2s,box-shadow .2s}
+.btn:hover{background:#1c4ed8;border-color:#1c4ed8;color:#fff;transform:translateY(-2px);box-shadow:0 8px 18px #1c4ed840}
+header .btn:hover{background:#1c4ed8}.btn:active{transform:none;box-shadow:none}
+.tabs button:hover{background:#d6e0ff}.tabs button[aria-pressed=true]:hover{background:#1c4ed8}
+nav a:hover{color:#1c4ed8}figure a:hover img{box-shadow:0 12px 30px #0b1c3326;transform:translateY(-3px)}
+.flow span:hover{background:#1c4ed8;color:#fff}tr:not(.us):hover td{background:#f0f4ff}
+@media(prefers-reduced-motion:no-preference){
+header .w>*{animation:up .7s ease both}header .w>:nth-child(2){animation-delay:.1s}header .w>:nth-child(3){animation-delay:.18s}header .w>:nth-child(4){animation-delay:.26s}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.rv.on{opacity:1;transform:none}
+.flow b{animation:nudge 1.8s ease-in-out infinite alternate}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}@keyframes nudge{to{translate:4px 0}}
+nav .w{align-items:center}nav a{line-height:24px}nav a.logo{font-weight:700;font-size:1.1rem;margin-right:12px}
+.eq{max-width:860px;margin:0 auto 20px;padding:22px 26px;border:1px solid #d5dee8;border-left:4px solid #1c4ed8;border-radius:8px;background:#fff;min-width:0}.eq h3{font-size:1.2rem;margin-bottom:6px}.tex{overflow-x:auto;overflow-y:hidden;padding:4px 0}@media(max-width:600px){.eq{padding:16px 14px;font-size:.95rem}.tex{font-size:.82rem}}
+
+.eq{--c:#eaf1ff;--d:#4f6fd8;background:linear-gradient(135deg,var(--c),#fff 130%);border:1px solid color-mix(in srgb,var(--d) 25%,#fff);border-left:1px solid color-mix(in srgb,var(--d) 25%,#fff);border-radius:20px;box-shadow:0 6px 20px #0b1c330d;transition:transform .2s,box-shadow .2s}
+.eq:nth-of-type(6n+2){--c:#f1ebff;--d:#7c5cd0}.eq:nth-of-type(6n+3){--c:#ffeaf1;--d:#c74d7c}.eq:nth-of-type(6n+4){--c:#fff0e3;--d:#b8661f}.eq:nth-of-type(6n+5){--c:#e6f7ee;--d:#1f8a5b}.eq:nth-of-type(6n){--c:#e3f6f8;--d:#127d8c}
+.eq:hover{box-shadow:0 14px 32px #0b1c331a}
+.tex,.eq pre{background:#ffffffc7;border-radius:12px;margin:10px 0 0}.tex{padding:6px 12px}.eq pre{color:#0b1c33;padding:16px}
+.eq summary{cursor:pointer;width:fit-content;margin-top:14px;padding:7px 18px;border-radius:999px;background:#fff;color:var(--d);border:1px solid var(--d);font-weight:600;list-style:none;transition:background-color .2s,color .2s}
+.eq summary::-webkit-details-marker{display:none}.eq summary:hover,.eq details[open] summary{background:var(--d);color:#fff}
+.eq details p{margin-top:10px;padding:12px 16px;border:1px dashed var(--d);border-radius:12px;background:#ffffffb3}
+.eq .note{margin-top:14px;padding:12px 16px;border:1.5px dashed var(--d);border-radius:12px;background:#ffffffb3;font-size:.95rem}
+</style><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script></head><body>
+<nav><div class="w"><a class="logo" href="#top" aria-label="KAO, back to top">KAO</a><a href="#demo">Demo</a><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#math">Math</a><a href="#evidence">Results</a><a href="#scenes">Scenes</a><a href="#recognition">Recognition</a><a href="#cite">Cite</a></div></nav>
+<header><div class="w"><h1>KAO: Kernel-Adaptive Optimization in Diffusion for Satellite Image Inpainting</h1>
+<p><a href="https://kaopanboonyuen.github.io" target="_blank" rel="noopener">Teerapong Panboonyuen</a><br>Chulalongkorn University</p><p class="venue">IEEE Transactions on Geoscience and Remote Sensing (TGRS), 2025</p>
+<div class="btns"><a class="btn" href="https://doi.org/10.1109/TGRS.2025.3621738" target="_blank" rel="noopener">Paper</a><a class="btn" href="https://arxiv.org/abs/2511.02462" target="_blank" rel="noopener">arXiv</a><a class="btn" href="https://github.com/kaopanboonyuen/KAO" target="_blank" rel="noopener">Code</a><a class="btn" href="#cite">BibTeX</a></div></div></header>
+<div class="award" id="recognition"><div class="w"><div><h3>NRCT Quality Achievement Certificate, fiscal year 2570</h3><p lang="th">ประกาศนียบัตรผลงานคุณภาพ ประจำปีงบประมาณ 2570 จากสำนักงานการวิจัยแห่งชาติ (วช.)</p></div><a class="btn" href="https://kaopanboonyuen.github.io/files/certificate/2027/NRCT_certificate_2570_no98_Panboonyuen.pdf" download target="_blank" rel="noopener">Download certificate (PDF)</a></div></div>
+<main><section id="demo"><div class="w"><h2>Drag to compare with KAO</h2><p class="intro">Choose what appears on the left of each slider. KAO is always on the right.</p><div class="tabs"><button data-c="0" aria-pressed="true">Masked input</button><button data-c="1" aria-pressed="false">Stable Diffusion</button><button data-c="2" aria-pressed="false">RePaint</button><button data-c="3" aria-pressed="false">SatDiff</button><button data-c="4" aria-pressed="false">DPS</button><button data-c="5" aria-pressed="false">PSLD</button></div><div class="duo"><div><div class="cmp"><img src="assets/c1_6.jpg" alt="KAO result, Urban"><img class="top" data-r="1" src="assets/c1_0.jpg" alt="Compared image, Urban"><i></i><input type="range" value="50" aria-label="Compare, Urban" oninput="this.parentNode.style.setProperty('--p',this.value+'%')"></div><div class="row">Urban</div></div><div><div class="cmp"><img src="assets/c2_6.jpg" alt="KAO result, Suburban"><img class="top" data-r="2" src="assets/c2_0.jpg" alt="Compared image, Suburban"><i></i><input type="range" value="50" aria-label="Compare, Suburban" oninput="this.parentNode.style.setProperty('--p',this.value+'%')"></div><div class="row">Suburban</div></div><div><div class="cmp"><img src="assets/c3_6.jpg" alt="KAO result, Forest"><img class="top" data-r="3" src="assets/c3_0.jpg" alt="Compared image, Forest"><i></i><input type="range" value="50" aria-label="Compare, Forest" oninput="this.parentNode.style.setProperty('--p',this.value+'%')"></div><div class="row">Forest</div></div></div></div></section>
+<section id="abstract"><div class="w"><h2>Abstract</h2><p class="abs">Satellite image inpainting restores missing or occluded regions so that downstream image analysis stays reliable. KAO applies Kernel-Adaptive Optimization within diffusion models and targets very-high-resolution data such as DeepGlobe and Massachusetts Roads. Instead of costly retraining or heavy postconditioning, it conditions in a compact latent space, and adds Explicit Propagation to fuse forward and backward information for stability and precision.</p></div></section>
+<section id="method"><div class="w"><h2>Method</h2>
+<p class="intro">Clouds and occlusions remove information that downstream mapping needs. Preconditioned methods require extensive retraining, and postconditioned methods add significant computation. KAO instead conditions in a compact latent space.</p>
+<div class="flow"><span>Masked satellite image</span><b>→</b><span>Latent space conditioning</span><b>→</b><span>Explicit propagation with Token Pyramid Transformer</span><b>→</b><span>Diffusion denoising loop</span><b>→</b><span>Restored image</span></div><div class="three"><div><h3>Latent space conditioning</h3><p>Optimizes a compact latent space so known pixels guide the reconstruction efficiently and accurately.</p></div><div><h3>Explicit propagation</h3><p>Fuses forward and backward information during diffusion to improve stability and precision.</p></div><div><h3>Kernel-adaptive optimization</h3><p>Reweights the diffusion loss with a Gaussian RBF kernel, alongside Token Pyramid Transformer features.</p></div></div></div></section>
+<section id="math"><div class="w"><h2>The mathematics of KAO</h2><p class="intro">From the problem statement to the sampling loop, following the <a href="https://arxiv.org/abs/2511.02462" target="_blank" rel="noopener">arXiv version</a> of the paper.</p><article class="eq"><h3>1. Inpainting as conditional generation</h3><p>A binary mask \(m\) splits an image \(x\) into what the sensor saw and what must be inferred. The goal is to model the conditional law of the second given the first.</p><div class="tex">\[x^{\text{cond}}=x\odot m,\qquad x^{\text{inf}}=x\odot(1-m),\qquad \text{learn } p\big(x^{\text{inf}}\mid x^{\text{cond}}\big)\]</div><p class="note">Since \(m\) is binary, \(m\odot(1-m)=0\). The two parts have disjoint support, so \(x=x^{\text{cond}}+x^{\text{inf}}\) exactly.</p></article><article class="eq"><h3>2. Forward and reverse dynamics</h3><p>Data is diffused into noise by an SDE driven by a Wiener process \(W_t\). Generation runs time backwards, steered by a learned score \(s_\theta\approx\nabla_x\log p_t\).</p><div class="tex">\[\begin{aligned} dX_t&=f(X_t,t)\,dt+g(t)\,dW_t\\ dX_t&=\big[f(X_t,t)-g(t)^2\,s_\theta(X_t,t)\big]dt+g(t)\,d\bar W_t\end{aligned}\]</div><p class="note">The score \(\nabla_x\log p_t(x)\) needs no normalizing constant: if \(p=\tilde p/Z\), then \(\nabla_x\log p=\nabla_x\log\tilde p\), because \(Z\) does not depend on \(x\).</p></article><article class="eq"><h3>3. Kernel-adaptive objective</h3><p>Each denoising KL term is reweighted by a Gaussian RBF kernel of successive states. The weight equals 1 when the states coincide and decays as they move apart, with bandwidth \(\sigma\) controlling how fast.</p><div class="tex">\[\begin{gathered}\begin{aligned}\theta^{*}=\arg\min_\theta\,&\mathbb E_{t\sim\mathcal U(1,T)}\Big[K(X_t,X_{t-1})\;\cdot\\ &D_{\mathrm{KL}}\big(q(X_{t-1}\mid X_t,X_0)\,\big\|\\ &\qquad p_\theta(X_{t-1}\mid X_t)\big)\Big]\end{aligned}\\[6pt] K(X_t,X_{t-1})=\exp\!\Big(-\frac{\|X_t-X_{t-1}\|^2}{2\sigma^2}\Big)\end{gathered}\]</div><p class="note">\(K\in(0,1]\). At distance \(\sigma\) the weight is \(e^{-1/2}\approx0.61\); at \(2\sigma\) it is already \(e^{-2}\approx0.14\).</p></article><article class="eq"><h3>4. High structural variance</h3><p>Local variance of gradient magnitude in a neighborhood \(\mathcal N(x)\), minus a learned threshold \(\epsilon\). Positive values flag structure such as roads and coastlines.</p><div class="tex">\[\mathrm{HSV}(x)=\mathrm{Var}_{\mathcal N(x)}\big[\nabla I\big]-\epsilon\]</div><p class="note">On a flat patch such as calm water, gradient variance is near 0, so \(\mathrm{HSV}\approx-\epsilon&lt;0\) (for \(\epsilon&gt;0\)).</p></article><article class="eq"><h3>5. Latent space conditioning</h3><p>At every resolution, known latents replace inferred ones according to the downsampled mask \(D(m)\).</p><div class="tex">\[h^{*}=h^{\text{inf}}\odot\big(1-D(m)\big)+h^{\text{cond}}\odot D(m)\]</div><p class="note">Average pooling makes \(D(m)\) fractional along mask borders, so each element there is a convex blend of the two latents.</p></article><article class="eq"><h3>6. Explicit propagation</h3><p>Mask-wise pooling \(\gamma\), a learned non-linear map \(\phi\) with parameters \(\omega\), then unpooling \(\gamma^{-1}\) carry information from known regions into the gap.</p><div class="tex">\[\hat h=\gamma^{-1}\Big[\phi\big(\omega;\,\gamma(D(m),h^{\text{cond}})\big)\Big]\]</div><p class="note">Pool, mix, unpool. The paper reports that this module adds less than 1% to the model’s parameters.</p></article><article class="eq"><h3>7. The KAO denoising loop</h3><pre>Input: diffusion model (μθ, Σθ), image x₀, mask m, steps T, latent tokens H
+x_T ~ N(0, I)
+for t = T, …, 1:
+    x_infr ~ N(μθ(x_t), Σθ(x_t))                    # p-sample
+    x_cond ~ N(μq(x₀), Σq(x₀))                      # q-sample
+    for h in H:
+        h* = h_infr ⊙ (1 − D(m)) + h_cond ⊙ D(m)    # conditioning
+        ĥ  = TPT⁻¹[ φ(ω; TPT(D(m), h_cond)) ]       # propagation
+    x_(t−1) = x_infr ⊙ (1 − m) + x_cond ⊙ m         # blend
+return x₀</pre><p class="note">The q-sample noises the known pixels to the same level as the generated ones, so the blend never mixes a clean region with a noisy one.</p></article></div></section>
+<section id="evidence" style="background:#fff"><div class="w"><h2>Quantitative results</h2>
+<div class="nums"><div><div class="big">3.11</div>FID, Massachusetts Roads</div><div><div class="big">1.42</div>FID, DeepGlobe 2018</div></div>
+<div class="scroll"><table><tr><th rowspan="2">Method</th><th colspan="3">Massachusetts Roads</th><th colspan="3">DeepGlobe 2018</th></tr><tr><th>FID ↓</th><th>Precision ↑</th><th>Recall ↑</th><th>FID ↓</th><th>Precision ↑</th><th>Recall ↑</th></tr><tr class=""><td>Stable Diffusion</td><td>6.98</td><td>0.59</td><td>0.69</td><td>5.62</td><td>0.51</td><td>0.44</td></tr><tr class=""><td>RePaint</td><td>6.12</td><td>0.65</td><td>0.71</td><td>5.19</td><td>0.59</td><td>0.47</td></tr><tr class=""><td>LatentPaint</td><td>4.44</td><td>0.71</td><td>0.81</td><td>2.55</td><td>0.61</td><td>0.51</td></tr><tr class=""><td>SatDiff</td><td>3.99</td><td>0.88</td><td>0.86</td><td>1.98</td><td>0.80</td><td>0.55</td></tr><tr class=""><td>DPS</td><td>3.67</td><td>0.89</td><td>0.87</td><td>1.76</td><td>0.82</td><td>0.56</td></tr><tr class=""><td>PSLD</td><td>3.42</td><td>0.91</td><td>0.89</td><td>1.65</td><td>0.84</td><td>0.58</td></tr><tr class="us"><td>KAO (ours)</td><td>3.11</td><td>0.93</td><td>0.91</td><td>1.42</td><td>0.88</td><td>0.63</td></tr></table></div>
+<h3 style="margin-bottom:12px">Ablation study</h3><div class="scroll"><table><tr><th>Configuration</th><th>LPIPS ↓</th><th>FID ↓</th></tr><tr class=""><td>Without resampling</td><td>0.528</td><td>13.28</td></tr><tr class=""><td>Latent space conditioning only</td><td>0.297</td><td>11.44</td></tr><tr class=""><td>One explicit propagation module</td><td>0.118</td><td>8.93</td></tr><tr class="us"><td>Full model (two modules)</td><td>0.059</td><td>6.13</td></tr></table></div></div></section>
+<section id="scenes"><div class="w"><h2>Qualitative results</h2><p class="intro">Select any figure to open it at full resolution.</p><figure><a href="results/re_show_01.png" target="_blank" rel="noopener"><img src="assets/re_show_01.jpg" alt="KAO beside five diffusion baselines" loading="lazy"></a><figcaption>KAO beside five diffusion baselines</figcaption></figure><div style="height:28px"></div><figure><a href="results/re_show_02.png" target="_blank" rel="noopener"><img src="assets/re_show_02.jpg" alt="Detailed sample comparisons" loading="lazy"></a><figcaption>Detailed sample comparisons</figcaption></figure><div class="grid"><figure><a href="results/re_all_01.png" target="_blank" rel="noopener"><img src="assets/re_all_01.jpg" alt="Urban reconstruction" loading="lazy"></a><figcaption>Urban reconstruction</figcaption></figure><figure><a href="results/re_all_02.png" target="_blank" rel="noopener"><img src="assets/re_all_02.jpg" alt="Agricultural patterns" loading="lazy"></a><figcaption>Agricultural patterns</figcaption></figure><figure><a href="results/re_all_03.png" target="_blank" rel="noopener"><img src="assets/re_all_03.jpg" alt="Heavy occlusion" loading="lazy"></a><figcaption>Heavy occlusion</figcaption></figure><figure><a href="results/re_all_04.png" target="_blank" rel="noopener"><img src="assets/re_all_04.jpg" alt="Semi-urban area" loading="lazy"></a><figcaption>Semi-urban area</figcaption></figure><figure><a href="results/re_all_05.png" target="_blank" rel="noopener"><img src="assets/re_all_05.jpg" alt="Multi-resolution restoration" loading="lazy"></a><figcaption>Multi-resolution restoration</figcaption></figure><figure><a href="results/re_all_06.png" target="_blank" rel="noopener"><img src="assets/re_all_06.jpg" alt="Structural detail" loading="lazy"></a><figcaption>Structural detail</figcaption></figure></div></div></section>
+<section style="background:#fff"><div class="w"><h2>From journal to conference</h2><p class="intro">Published in IEEE TGRS (impact factor 8.6) and invited for presentation at the 23rd Annual Meeting of the Asia Oceania Geosciences Society (AOGS 2026).</p><a class="btn" href="https://www.asiaoceania.org/AOGS2026/Program-Details/34328/generative-ai-with-kernel-adaptive-diffusion-for-high-resolution-satellite-image-inpainting-across-urban,-forest,-and-agricultural-landscapes" target="_blank" rel="noopener">View the AOGS program</a></div></section>
+<section id="cite"><div class="w"><h2>Cite this work</h2><pre id="bib">@article{panboonyuen2025kao,
   author    = {Teerapong Panboonyuen},
   title     = {KAO: Kernel-Adaptive Optimization in Diffusion for Satellite Image Inpainting},
   journal   = {IEEE Transactions on Geoscience and Remote Sensing},
   year      = {2025},
   doi       = {10.1109/TGRS.2025.3621738},
   publisher = {IEEE}
+}</pre><button class="btn" onclick="navigator.clipboard.writeText(bib.textContent).then(()=>this.textContent='Copied')">Copy BibTeX</button></div></section>
+</main>
+<footer class="dark"><div class="w">© 2025 Teerapong Panboonyuen, Chulalongkorn University</div></footer>
+<script>
+const b=[...document.querySelectorAll('.tabs button')];
+b.forEach(x=>x.onclick=()=>{document.querySelectorAll('img[data-r]').forEach(i=>i.src=`assets/c${i.dataset.r}_${x.dataset.c}.jpg`);b.forEach(y=>y.setAttribute('aria-pressed',y===x))});
+</script><script>
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver'in window){
+const see=(els,fn)=>{const o=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){o.unobserve(e.target);fn(e.target)}}),{rootMargin:'0px 0px -8% 0px'});els.forEach(x=>o.observe(x))};
+const r=document.querySelectorAll('section .w>*');r.forEach(x=>x.classList.add('rv'));see(r,x=>x.classList.add('on'));
+see(document.querySelectorAll('.cmp'),c=>{const i=c.querySelector('input');let stop=false,t0;i.addEventListener('pointerdown',()=>stop=true);i.addEventListener('keydown',()=>stop=true);
+const f=t=>{if(stop)return;t0??=t;const k=Math.min((t-t0)/2200,1),v=50+32*Math.sin(k*2*Math.PI);i.value=v;c.style.setProperty('--p',v+'%');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
 }
-</code></pre>
-
-  </div>
-</section>
-
-<footer>
-  © 2025 Teerapong Panboonyuen · IEEE TGRS · Generative Remote Sensing AI
-</footer>
-
-</body>
-</html>
+</script></body></html>
